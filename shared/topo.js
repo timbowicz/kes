@@ -103,7 +103,8 @@
 
   const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const spelHTML = (it) => esc(it.spel || it.name).replace(/\[([^\]]*)\]/g, "<mark>$1</mark>");
-  const deze = (it) => ({ plaats: "deze plaats", kanaal: "dit kanaal", rug: "deze zandrug" }[kind(it)]);
+  const deze = (it) => ({ plaats: "deze plaats", kanaal: "dit kanaal", rug: "deze zandrug", eiland: "dit eiland", water: "dit water" }[kind(it)]);
+  const SOORTEN = ["eiland", "plaats", "kanaal", "water", "rug"]; // volgorde in lijstjes
   const norm = (t) => t.replace(/[‐-―]/g, "-").replace(/\s+/g, " ").replace(/\s*-\s*/g, "-").trim();
 
   /* ================= geluid en spraak ================= */
@@ -183,10 +184,20 @@
     return lines;
   }
   const GEOM = {};
+  const LAAG = { kanaal: "canals", rug: "ridges", eiland: "islands", water: "waters" };
   ITEMS.forEach((it) => {
-    if (kind(it) === "plaats") GEOM[it.id] = { pt: M.points[it.id] };
-    else GEOM[it.id] = { lines: parsePath(kind(it) === "kanaal" ? M.canals[it.id] : M.ridges[it.id]), d: kind(it) === "kanaal" ? M.canals[it.id] : M.ridges[it.id] };
+    const k = kind(it);
+    if (k === "plaats") GEOM[it.id] = { pt: M.points[it.id] };
+    else { const d = M[LAAG[k]][it.id]; GEOM[it.id] = { lines: parsePath(d), d, area: k === "eiland" || k === "water" }; }
   });
+  function inside(p, rings) { // even-odd over alle ringen (gaten tellen mee)
+    let c = false;
+    rings.forEach((r) => { for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const [xi, yi] = r[i], [xj, yj] = r[j];
+      if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) c = !c;
+    } });
+    return c;
+  }
   function segDist(p, a, b) {
     const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
     let t = L2 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2 : 0;
@@ -196,6 +207,7 @@
   function distTo(id, p) {
     const g = GEOM[id];
     if (g.pt) return Math.hypot(p[0] - g.pt[0], p[1] - g.pt[1]);
+    if (g.area && inside(p, g.lines)) return 0;
     let best = Infinity;
     g.lines.forEach((ln) => { for (let i = 1; i < ln.length; i++) best = Math.min(best, segDist(p, ln[i - 1], ln[i])); });
     return best;
@@ -211,12 +223,19 @@
   function createMap(host, opt) {
     opt = opt || {};
     const svg = s("svg", { viewBox: `0 0 ${M.width} ${M.height}`, class: "map", preserveAspectRatio: "xMidYMid meet", role: "img", "aria-label": "Kaart van " + L.region });
-    svg.append(s("rect", { class: "de", width: M.width, height: M.height }));
-    for (const [name, d] of Object.entries(M.provinces)) svg.append(s("path", { d, class: "prov" + (name === M.focus ? " focus" : "") }));
+    // ruim groter dan de kaart: bij inzoomen aan de rand geen leeg vlak
+    if (M.waters) { // streepjes voor water dat je nog moet ontdekken
+      const pat = s("pattern", { id: "todo-hatch", width: 18, height: 18, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+      pat.append(s("rect", { width: 7, height: 18, class: "hatch" }));
+      const defs = s("defs", {}); defs.append(pat); svg.append(defs);
+    }
+    svg.append(s("rect", { class: M.sea ? "sea" : "de", x: -M.width, y: -M.height, width: 3 * M.width, height: 3 * M.height }));
+    for (const [name, d] of Object.entries(M.provinces)) svg.append(s("path", { d, class: "prov" + (name === M.focus ? " focus" : "") + ([].concat(M.abroad || []).includes(name) ? " abroad" : "") }));
+    for (const [id, d] of Object.entries(M.islands || {})) svg.append(s("path", { d, class: "island", "data-id": id }));
     for (const [name, p] of Object.entries(M.labels || {})) { const t = s("text", { x: p[0], y: p[1], class: "land-label" }); t.textContent = name; svg.append(t); }
     const ridgeG = s("g", {}); svg.append(ridgeG);
     for (const [id, d] of Object.entries(M.ridges || {})) ridgeG.append(s("path", { d, class: "ridge", "data-id": id }));
-    for (const [id, d] of Object.entries(M.canals)) svg.append(s("path", { d, class: "canal", "data-id": id }));
+    for (const [id, d] of Object.entries(M.canals || {})) svg.append(s("path", { d, class: "canal", "data-id": id }));
     const hlUnder = s("g", {}); svg.append(hlUnder);
     const statusLines = s("g", {}); svg.append(statusLines);
     ITEMS.filter((it) => kind(it) === "plaats").forEach((it) => {
@@ -232,7 +251,10 @@
 
     // Inzoomen op de les-provincie plus alle plekken: geen ruimte verspillen aan de buren.
     let VB = { x: 0, y: 0, w: M.width, h: M.height };
-    try {
+    if (M.view) { // vaste uitsnede uit de kaartdata
+      VB = { x: M.view[0], y: M.view[1], w: M.view[2], h: M.view[3] };
+      svg.setAttribute("viewBox", `${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
+    } else try {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       const add = (b) => { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); };
       svg.querySelectorAll(".prov.focus, .canal, .ridge").forEach((el) => add(el.getBBox()));
@@ -248,13 +270,15 @@
 
     /* Zoomen in de kaart zelf: knijpen met twee vingers, schuiven met één (alleen als je ingezoomd bent).
        De pagina zoomt niet mee, dus het spelscherm blijft heel. */
+    host.style.setProperty("--map-ar", (VB.w / VB.h).toFixed(3)); // telefoon: kaartvak in de verhouding van de kaart
     let view = Object.assign({}, VB);
     const resetBtn = h("button", { class: "map-reset hidden", onclick: () => api.resetView() }, "⤢ Hele kaart");
     host.append(resetBtn);
     function setView(v) {
       const w = Math.max(VB.w / 5, Math.min(VB.w, v.w)), hh = w * (VB.h / VB.w);
       let cx = v.x + v.w / 2, cy = v.y + v.h / 2;
-      cx = Math.max(VB.x, Math.min(VB.x + VB.w, cx)); cy = Math.max(VB.y, Math.min(VB.y + VB.h, cy));
+      // binnen de kaart blijven: niet voorbij de rand schuiven (daar is geen kaart meer)
+      cx = Math.max(VB.x + w / 2, Math.min(VB.x + VB.w - w / 2, cx)); cy = Math.max(VB.y + hh / 2, Math.min(VB.y + VB.h - hh / 2, cy));
       if (w >= VB.w * 0.999) { cx = VB.x + VB.w / 2; cy = VB.y + VB.h / 2; }
       view = { x: cx - w / 2, y: cy - hh / 2, w, h: hh };
       api.vb = view;
@@ -324,6 +348,9 @@
           const it = byId[id];
           const r = it.size === "hoofdstad" ? 27 : 21;
           over.append(s("circle", { cx: g.pt[0], cy: g.pt[1], r, class: "hl-pt " + cls }));
+        } else if (g.area) {
+          // water: het hele vlak kleurt mee; eiland: klein, dus een dikke rand eromheen
+          over.append(s("path", { d: g.d, class: "hl-area " + kind(byId[id]) + " " + cls }));
         } else {
           (kind(byId[id]) === "rug" ? over : hlUnder).append(s("path", { d: g.d, class: "hl-line " + cls, "stroke-width": kind(byId[id]) === "rug" ? 40 : 18 }));
         }
@@ -373,6 +400,8 @@
             } else statusPts.append(s("circle", { cx: g.pt[0], cy: g.pt[1], r: r + 8, class: "todo-ring" }));
           } else if (kind(it) === "kanaal") {
             statusLines.append(s("path", { d: g.d, class: ok ? "seen-line" : "todo-line" }));
+          } else if (g.area) {
+            statusLines.append(s("path", { d: g.d, class: (ok ? "seen-area " : "todo-area ") + kind(it) }));
           } else statusLines.append(s("path", { d: g.d, class: ok ? "seen-ridge" : "todo-ridge" }));
         });
       },
@@ -384,14 +413,14 @@
       },
       pxToUnits(px) { const m = svg.getScreenCTM(); return m ? px / m.a : px; },
       nearest(p, ids) {
-        // Plaatsen gaan voor: tik je binnen een vingerbreedte van een stip, dan is het die plaats,
+        // Plaatsen (en eilanden) gaan voor: tik je binnen een vingerbreedte van een stip, dan is het die plaats,
         // ook als er een kanaal of zandrug dichterbij loopt. Lijnen pak je toch wel ergens anders.
         const vinger = api.pxToUnits(30);
         let best = null, bd = Infinity, bestPt = null, bdPt = Infinity;
         ids.forEach((id) => {
           const d = distTo(id, p);
           if (d < bd) { bd = d; best = id; }
-          if (GEOM[id].pt && d < bdPt) { bdPt = d; bestPt = id; }
+          if ((GEOM[id].pt || kind(byId[id]) === "eiland") && d < bdPt) { bdPt = d; bestPt = id; } // eilanden zijn klein: ook voorrang
         });
         return bdPt < vinger ? { id: bestPt, d: bdPt } : { id: best, d: bd };
       },
@@ -523,7 +552,7 @@
               h("span", { class: "route-name" }, m.title),
               h("span", { class: "route-extra" }, extra(id)));
           })))),
-      h("div", { class: "foot" }, muteBtn, resetBtn, h("span", {}, "Je voortgang wordt bewaard op dit apparaat. Kaart: © CBS/PDOK, © OpenStreetMap-bijdragers."))
+      h("div", { class: "foot" }, muteBtn, resetBtn, h("span", {}, "Je voortgang wordt bewaard op dit apparaat. Kaart: " + (M.bron || "© CBS/PDOK, © OpenStreetMap-bijdragers.")))
     ));
     window.scrollTo(0, 0);
   }
@@ -641,12 +670,15 @@
       plaats: (n) => n === 1 ? "1 plaats (stip)" : `${n} plaatsen (stippen)`,
       kanaal: (n) => n === 1 ? "1 kanaal (blauwe lijn)" : `${n} kanalen (blauwe lijnen)`,
       rug: (n, its) => n === 1 ? `de ${its[0].name} (bruine strook)` : `${n} zandruggen (bruine stroken)`,
+      eiland: (n) => n === 1 ? "1 eiland" : `${n} eilanden`,
+      water: (n) => n === 1 ? "1 water (blauw vlak)" : `${n} wateren (blauwe vlakken)`,
     };
-    const GROEP = { plaats: "📍 Plaatsen: de stippen", kanaal: "〰️ Kanalen: de blauwe lijnen", rug: "⛰️ Gebied: de bruine strook" };
+    const GROEP = { plaats: "📍 Plaatsen: de stippen", kanaal: "〰️ Kanalen: de blauwe lijnen", rug: "⛰️ Gebied: de bruine strook",
+      eiland: "🏝️ Eilanden: in de zee", water: "🌊 Water: de blauwe vlakken" };
     const open = () => ITEMS.filter((it) => !P.seen[it.id]);
     function nogTeGaan() { // "3 kanalen (blauwe lijnen) en de Hondsrug (bruine strook)"
       const per = {}; open().forEach((it) => (per[kind(it)] = per[kind(it)] || []).push(it));
-      const delen = ["plaats", "kanaal", "rug"].filter((k) => per[k]).map((k) => SOORT[k](per[k].length, per[k]));
+      const delen = SOORTEN.filter((k) => per[k]).map((k) => SOORT[k](per[k].length, per[k]));
       return delen.length > 1 ? delen.slice(0, -1).join(", ") + " en " + delen[delen.length - 1] : delen[0] || "";
     }
     function updCount() {
@@ -668,7 +700,7 @@
       // Alleen wat nog open staat, per soort: zo zie je meteen wat je nog mist.
       const rest = open();
       chips.replaceChildren(...(rest.length ? [h("div", { class: "chips-title" }, "Nog te ontdekken:")].concat(
-        ["plaats", "kanaal", "rug"].filter((k) => rest.some((it) => kind(it) === k)).map((k) => h("div", { class: "chip-group" },
+        SOORTEN.filter((k) => rest.some((it) => kind(it) === k)).map((k) => h("div", { class: "chip-group" },
           h("div", { class: "chip-group-title" }, GROEP[k]),
           h("div", { class: "chips-row" }, rest.filter((it) => kind(it) === k).map((it) => h("span", { class: "chip todo" }, it.name))))))
         : [h("div", { class: "chips-title" }, "✅ Alles ontdekt!")]));
@@ -777,7 +809,7 @@
         const cand = ITEMS.filter((o) => kind(o) === k).map((o) => o.id);
         ui.panel.replaceChildren(h("div", { class: "prompt" },
           h("div", { class: "q", html: `Waar ligt <b>${esc(it.name)}</b>?` }), speakBtn(it)),
-          h("div", { class: "feedback info" }, k === "rug" ? "Tik op de kaart waar de zandrug ligt." : k === "kanaal" ? "Tik op het goede kanaal." : "Tik op de goede stip."));
+          h("div", { class: "feedback info" }, { rug: "Tik op de kaart waar de zandrug ligt.", kanaal: "Tik op het goede kanaal.", eiland: "Tik op het goede eiland.", water: "Tik op het goede water." }[k] || "Tik op de goede stip."));
         let answered = false;
         tapHandler = (p) => {
           if (answered) return;
@@ -956,7 +988,7 @@
     const sheet = h("div", { class: "sheet" });
     const rows = [];
     let active = null, nagekeken = false;
-    const groups = { rug: "Gebied", plaats: "Plaatsen", kanaal: "Kanalen" };
+    const groups = { rug: "Gebied", plaats: "Plaatsen", kanaal: "Kanalen", eiland: "Eilanden", water: "Water" };
     let lastGroup = null;
     const teller = () => { ui.streak.textContent = `✏️ ${rows.filter((r) => norm(r.input.value)).length}/${rows.length}`; };
     function activate(row) {
@@ -977,7 +1009,8 @@
       doneBtn.scrollIntoView({ block: "nearest" }); doneBtn.classList.remove("wiggle"); void doneBtn.offsetWidth; doneBtn.classList.add("wiggle");
     }
     ITEMS.forEach((it) => { // zoals op het werkblad
-      if (kind(it) !== lastGroup) { lastGroup = kind(it); sheet.append(h("div", { class: "group" }, groups[lastGroup])); }
+      const grp = it.groep || groups[kind(it)]; // groep: kopje van het werkblad (bijv. "Water en kanalen")
+      if (grp !== lastGroup) { lastGroup = grp; sheet.append(h("div", { class: "group" }, grp)); }
       const input = kField("Nummer " + it.nr, { enter: "next", id: "t" + it.nr });
       const line = h("div", { class: "line" }, h("span", { class: "nr" }, it.nr + "."), input.el);
       const fix = h("div", { class: "fix hidden" });

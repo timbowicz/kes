@@ -11,3 +11,4 @@ tools/raw/
 tools/audio-proef/
 tools/audio-raw/
 tools/audio-v4/
+tools/__pycache__/

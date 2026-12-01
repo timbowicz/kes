@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Leren">
-<link rel="stylesheet" href="shared/kes.css?v=202611251800">
+<link rel="stylesheet" href="shared/kes.css?v=202612012109">
 </head>
 <body>
 <main class="wrap">
@@ -23,22 +23,23 @@
       <p>Huiswerk en toetsen, maar dan als spel. <button class="crumb linkish" id="wissel" hidden>👤 wissel speler</button></p>
     </div>
   </div>
-  <div class="lessons">
-    <!-- Nieuwe les? Voeg hier een kaartje toe (nieuwste bovenaan). -->
-    <a class="lesson" href="topografie-drenthe/" data-id="topografie-drenthe" data-total="20">
-      <span class="emoji">🗺️</span>
-      <h2>Topografie Drenthe</h2>
-      <p>16 plaatsen, 3 kanalen en de Hondsrug. Waar ligt het en hoe schrijf je het?</p>
-      <span class="when">Aardrijkskunde · november 2026</span>
-      <span class="voortgang"></span>
-    </a>
-  </div>
-  <p class="foot">Kaarten: © CBS/PDOK, © OpenStreetMap-bijdragers.</p>
+  <div class="lessons" id="lessen"></div>
+  <p class="foot">Kaarten: © CBS/PDOK, RWS/PDOK NWB Vaarwegen, Natural Earth.</p>
 </main>
-<script src="shared/speler.js?v=202611251800"></script>
+<script src="lessen.js?v=202612012109"></script>
+<script src="shared/speler.js?v=202612012109"></script>
 <script>
-// Naam van de speler en voortgang per les (zelfde sleutels als shared/topo.js)
+// Kaartjes uit lessen.js, met naam van de speler en voortgang per les (zelfde sleutels als shared/topo.js)
 (function () {
+  var box = document.getElementById("lessen");
+  window.LESSEN.forEach(function (l) {
+    var a = document.createElement("a");
+    a.className = "lesson"; a.href = l.id + "/"; a.dataset.id = l.id; a.dataset.total = l.aantal;
+    [["span", "emoji", l.emoji], ["h2", "", l.titel], ["p", "", l.tekst], ["span", "when", l.wanneer], ["span", "voortgang", ""]].forEach(function (x) {
+      var el = document.createElement(x[0]); if (x[1]) el.className = x[1]; el.textContent = x[2]; a.append(el);
+    });
+    box.append(a);
+  });
   var naam = SPELER.huidig();
   if (naam) { document.getElementById("hoi").textContent = "Hoi " + naam + "!"; document.getElementById("wissel").hidden = false; }
   document.getElementById("wissel").onclick = function () {

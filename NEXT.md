@@ -1,5 +1,44 @@
 # NEXT — Kes leert
 
+## Sessie 01-12-2026 (2): modulaire opzet voor alle provincies
+
+### KLAAR (Playwright Chromium, file://, 0 page-errors; `node tools/check.js` in orde)
+- Eén kaartbouwer voor alle lessen: `tools/kaart.py <provincie>` leest `topografie-<x>/kaart.json` en schrijft `map.js`.
+  Oude `build_map.py` en `build_map_groningen.py` zijn weg. Drenthe en Groningen opnieuw gebouwd; Drenthe ziet er hetzelfde uit
+  (kanalen nu uit NWB Vaarwegen i.p.v. OSM).
+- Plaatsen worden vanzelf opgezocht (CBS-bevolkingskernen, dan PDOK-woonplaats) en teruggeschreven in kaart.json.
+  Groningen-plaatsen komen nu daarvandaan (Hoogkerk met de hand; Haren = middelpunt woonplaats Haren Gn).
+- Buurnamen (labels) en letters van eilanden/wateren automatisch als ze niet in kaart.json staan.
+- `tools/bronnen.py` (ruwe data heel NL), `tools/nieuwe_les.py` (map + pagina + sjablonen + lessen.js),
+  `tools/check.js` (controle alle lessen), `tools/versie.py` (cache-versie, werkt op Mac en Linux).
+- Overzichtspagina leest `lessen.js`. Telefoon: kaartvak volgt de verhouding van de kaart (`--map-ar`).
+- Proef: `nieuwe_les.py friesland` + 7 proef-items → kaart in één keer goed (daarna weer verwijderd).
+- Omgeving "kes": hosts service.pdok.nl en api.pdok.nl.
+
+### VOLGENDE STAP
+Friesland: foto's van werkblad (kaart + namen) → stappen in README "Nieuwe topografie-les".
+
+## Sessie 01-12-2026: Topografie Groningen (werkblad Kinheim, foto's niet in repo)
+
+### KLAAR (Playwright Chromium, file://, 0 page-errors, ook iPhone-weergave)
+- Nieuwe les `topografie-groningen/`: A-B eilanden, 1-16 plaatsen, a-g water en kanalen (spelling van het werkblad).
+- Engine (`shared/topo.js`) kan nu ook `type: "eiland"` en `type: "water"` (vlakken; tikken binnen het vlak telt).
+  Water dat je nog moet ontdekken krijgt gele streepjes. `groep` op een item = kopje op de oefentoets ("Water en kanalen").
+  `M.sea` (zee als achtergrond), `M.abroad` (Duitsland grijs), `M.view` (vaste uitsnede), `M.bron` (bronregel).
+- Inzoomen blijft nu binnen de kaart (geen leeg vlak aan de rand); geldt ook voor Drenthe.
+- Kaart: `tools/build_map_groningen.py` (shapely). Kanalen uit NWB Vaarwegen (PDOK), Duitsland uit Natural Earth 10m
+  (npm world-atlas@2.0.2), wateren = grove vlakken bijgesneden met het land. Ruwe data in `tools/raw/` (niet in git).
+- Gemeten: in Waar ligt het? alle 25 plekken goed aangetikt op hun eigen plek.
+
+### ONGEVERIFIEERD
+- **Geen ElevenLabs-audio voor Groningen**: de app valt terug op de browserstem. `tools/make_audio.py` staat niet in de repo.
+- Plaatscoördinaten met de hand (Nominatim/Overpass niet bereikbaar); gecontroleerd dat ze binnen de provincie vallen.
+- Grenzen Waddenzee/Eems/Dollard zijn een keuze (Eemshaven-Borkum, Punt van Reide-Pogum).
+- Niet op een echte iPad getest.
+
+### VOLGENDE STAP
+Tim test Groningen op de iPad; eventueel audio maken. `cd /Users/timbo/Projects/kes && git log --oneline -3`
+
 ## Sessie 25-11-2026 avond: oefentoets (iPad, IMG_0731-0734, niet in repo)
 
 ### KLAAR (code, `node --check` ok)
