@@ -1,5 +1,26 @@
 # NEXT — Kes leert
 
+## Sessie 01-12-2026: Topografie Groningen (werkblad Kinheim, foto's niet in repo)
+
+### KLAAR (Playwright Chromium, file://, 0 page-errors, ook iPhone-weergave)
+- Nieuwe les `topografie-groningen/`: A-B eilanden, 1-16 plaatsen, a-g water en kanalen (spelling van het werkblad).
+- Engine (`shared/topo.js`) kan nu ook `type: "eiland"` en `type: "water"` (vlakken; tikken binnen het vlak telt).
+  Water dat je nog moet ontdekken krijgt gele streepjes. `groep` op een item = kopje op de oefentoets ("Water en kanalen").
+  `M.sea` (zee als achtergrond), `M.abroad` (Duitsland grijs), `M.view` (vaste uitsnede), `M.bron` (bronregel).
+- Inzoomen blijft nu binnen de kaart (geen leeg vlak aan de rand); geldt ook voor Drenthe.
+- Kaart: `tools/build_map_groningen.py` (shapely). Kanalen uit NWB Vaarwegen (PDOK), Duitsland uit Natural Earth 10m
+  (npm world-atlas@2.0.2), wateren = grove vlakken bijgesneden met het land. Ruwe data in `tools/raw/` (niet in git).
+- Gemeten: in Waar ligt het? alle 25 plekken goed aangetikt op hun eigen plek.
+
+### ONGEVERIFIEERD
+- **Geen ElevenLabs-audio voor Groningen**: de app valt terug op de browserstem. `tools/make_audio.py` staat niet in de repo.
+- Plaatscoördinaten met de hand (Nominatim/Overpass niet bereikbaar); gecontroleerd dat ze binnen de provincie vallen.
+- Grenzen Waddenzee/Eems/Dollard zijn een keuze (Eemshaven-Borkum, Punt van Reide-Pogum).
+- Niet op een echte iPad getest.
+
+### VOLGENDE STAP
+Tim test Groningen op de iPad; eventueel audio maken. `cd /Users/timbo/Projects/kes && git log --oneline -3`
+
 ## Sessie 25-11-2026 avond: oefentoets (iPad, IMG_0731-0734, niet in repo)
 
 ### KLAAR (code, `node --check` ok)

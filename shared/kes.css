@@ -405,3 +405,20 @@ html.kb-open .panel-scroll { gap: 8px; }
 html.kb-open .prompt { font-size: 19px; }
 html.kb-open .write .kfield { height: 56px; font-size: 24px; }
 html.kb-open .diff.target { font-size: 22px; padding: 4px 10px; }
+
+/* ---------- zee, eilanden en water (Groningen) ---------- */
+:root { --sea: #cfe3f6; }
+.map .sea { fill: var(--sea); }
+.map .prov.abroad { fill: var(--de); }
+.map .island { fill: var(--focus); stroke: var(--focus-line); stroke-width: 2.5; }
+.map .hl-area { stroke-width: 5; stroke-linejoin: round; fill-opacity: 0.4; }
+.map .hl-area.eiland { stroke-width: 16; fill-opacity: 0.7; transform: none; animation: glow 1.1s ease-in-out infinite; }
+.map .hl-area.water.focus-c { transform: none; animation: glow 1.1s ease-in-out infinite; }
+.map .hl-area.focus-c { fill: var(--orange); }
+.map .hl-area.good-c { fill: var(--green); }
+.map .hl-area.bad-c { fill: var(--red); }
+.map .seen-area { fill: var(--green); fill-opacity: 0.3; stroke: var(--green); stroke-width: 3; stroke-opacity: 0.5; }
+.map .seen-area.eiland { stroke-width: 12; }
+.map .todo-area { fill: url(#todo-hatch); stroke: #f5b800; stroke-width: 3; }
+.map .hatch { fill: #f5b800; opacity: 0.45; }
+.map .todo-area.eiland { stroke-width: 12; stroke-dasharray: none; stroke-opacity: 0.7; }
