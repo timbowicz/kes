@@ -230,7 +230,7 @@
       const defs = s("defs", {}); defs.append(pat); svg.append(defs);
     }
     svg.append(s("rect", { class: M.sea ? "sea" : "de", x: -M.width, y: -M.height, width: 3 * M.width, height: 3 * M.height }));
-    for (const [name, d] of Object.entries(M.provinces)) svg.append(s("path", { d, class: "prov" + (name === M.focus ? " focus" : "") + (name === M.abroad ? " abroad" : "") }));
+    for (const [name, d] of Object.entries(M.provinces)) svg.append(s("path", { d, class: "prov" + (name === M.focus ? " focus" : "") + ([].concat(M.abroad || []).includes(name) ? " abroad" : "") }));
     for (const [id, d] of Object.entries(M.islands || {})) svg.append(s("path", { d, class: "island", "data-id": id }));
     for (const [name, p] of Object.entries(M.labels || {})) { const t = s("text", { x: p[0], y: p[1], class: "land-label" }); t.textContent = name; svg.append(t); }
     const ridgeG = s("g", {}); svg.append(ridgeG);
@@ -270,6 +270,7 @@
 
     /* Zoomen in de kaart zelf: knijpen met twee vingers, schuiven met één (alleen als je ingezoomd bent).
        De pagina zoomt niet mee, dus het spelscherm blijft heel. */
+    host.style.setProperty("--map-ar", (VB.w / VB.h).toFixed(3)); // telefoon: kaartvak in de verhouding van de kaart
     let view = Object.assign({}, VB);
     const resetBtn = h("button", { class: "map-reset hidden", onclick: () => api.resetView() }, "⤢ Hele kaart");
     host.append(resetBtn);

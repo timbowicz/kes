@@ -1,5 +1,23 @@
 # NEXT — Kes leert
 
+## Sessie 01-12-2026 (2): modulaire opzet voor alle provincies
+
+### KLAAR (Playwright Chromium, file://, 0 page-errors; `node tools/check.js` in orde)
+- Eén kaartbouwer voor alle lessen: `tools/kaart.py <provincie>` leest `topografie-<x>/kaart.json` en schrijft `map.js`.
+  Oude `build_map.py` en `build_map_groningen.py` zijn weg. Drenthe en Groningen opnieuw gebouwd; Drenthe ziet er hetzelfde uit
+  (kanalen nu uit NWB Vaarwegen i.p.v. OSM).
+- Plaatsen worden vanzelf opgezocht (CBS-bevolkingskernen, dan PDOK-woonplaats) en teruggeschreven in kaart.json.
+  Groningen-plaatsen komen nu daarvandaan (Hoogkerk met de hand; Haren = middelpunt woonplaats Haren Gn).
+- Buurnamen (labels) en letters van eilanden/wateren automatisch als ze niet in kaart.json staan.
+- `tools/bronnen.py` (ruwe data heel NL), `tools/nieuwe_les.py` (map + pagina + sjablonen + lessen.js),
+  `tools/check.js` (controle alle lessen), `tools/versie.py` (cache-versie, werkt op Mac en Linux).
+- Overzichtspagina leest `lessen.js`. Telefoon: kaartvak volgt de verhouding van de kaart (`--map-ar`).
+- Proef: `nieuwe_les.py friesland` + 7 proef-items → kaart in één keer goed (daarna weer verwijderd).
+- Omgeving "kes": hosts service.pdok.nl en api.pdok.nl.
+
+### VOLGENDE STAP
+Friesland: foto's van werkblad (kaart + namen) → stappen in README "Nieuwe topografie-les".
+
 ## Sessie 01-12-2026: Topografie Groningen (werkblad Kinheim, foto's niet in repo)
 
 ### KLAAR (Playwright Chromium, file://, 0 page-errors, ook iPhone-weergave)

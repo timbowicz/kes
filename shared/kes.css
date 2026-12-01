@@ -364,7 +364,7 @@ html.kb-open .toets-uitleg { display: none; }
 /* ---------- telefoon (smal scherm): kaart krijgt vaste hoogte, de rest scrollt ---------- */
 @media (max-width: 700px) {
   .game-body { overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  .game-body .mapbox { flex: none; aspect-ratio: 1000 / 925; min-height: 0; }
+  .game-body .mapbox { flex: none; aspect-ratio: var(--map-ar, 1.08); min-height: 0; }
   .game-body.map-first .mapbox { order: -1; }
   .game-head { padding: 8px 10px 6px; }
   .game-body { padding: 0 10px 10px; }

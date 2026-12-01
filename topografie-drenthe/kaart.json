@@ -1,0 +1,43 @@
+{
+  "provincie": "Drenthe",
+  "uitsnede": [6.03, 52.57, 7.24, 53.245],
+  "zee": false,
+  "labels": {
+    "Groningen": [6.95, 53.22],
+    "Friesland": [6.12, 53.08],
+    "Overijssel": [6.4, 52.595],
+    "Duitsland": [7.17, 52.95]
+  },
+  "plaatsen": {
+    "westerbork": [6.6103, 52.8492],
+    "hoogeveen": [6.4758, 52.7226],
+    "gieten": [6.7638, 53.0033],
+    "eelde": [6.5634, 53.1346],
+    "borger": [6.7906, 52.9241],
+    "assen": [6.562, 52.993],
+    "roden": [6.4275, 53.1405],
+    "klazienaveen": [6.9852, 52.7254],
+    "emmen": [6.8975, 52.7859],
+    "beilen": [6.5124, 52.8611],
+    "coevorden": [6.7402, 52.6608],
+    "schoonebeek": [6.8848, 52.6643],
+    "emmer-compascuum": [7.0462, 52.8115],
+    "zuidlaren": [6.6872, 53.0941],
+    "smilde": [6.451, 52.9509],
+    "meppel": [6.194, 52.696]
+  },
+  "kanalen": {
+    "a": ["Hoogeveensche Vaart", "Verlengde Hoogeveensche Vaart"],
+    "b": ["Drentsche Hoofdvaart"],
+    "c": ["Noord-Willemskanaal"]
+  },
+  "ruggen": {
+    "hondsrug": [[6.6, 53.19], [6.66, 53.12], [6.72, 53.04], [6.78, 52.96], [6.84, 52.88], [6.89, 52.82], [6.93, 52.77]]
+  },
+  "tags": {
+    "a": [6.74, 52.752],
+    "b": [6.335, 52.885],
+    "c": [6.548, 53.085],
+    "hondsrug": [6.67, 52.99]
+  }
+}
